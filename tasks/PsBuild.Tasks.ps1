@@ -1,13 +1,13 @@
 
-if ( -Not $PsBuildTaskBranch ) {
-    $PsBuildTaskBranch = 'main'
+if ( -Not $PsBuildTasksBranch ) {
+    $PsBuildTasksBranch = 'main'
 }
 
 #region InvokeBuild
 
 task UpdateBuildTasks {
     Invoke-WebRequest `
-        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTaskBranch/DotNet/Build.Tasks.ps1" `
+        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTasksBranch/DotNet/Build.Tasks.ps1" `
         -OutFile "$PSScriptRoot\Build.Tasks.ps1"
 }
 
@@ -18,7 +18,7 @@ task UpdateValidationWorkflow {
     [System.IO.FileInfo] $file = "$PSScriptRoot/../.github/workflows/build-validation.yml"
     New-Item -Type Directory $file.Directory -ErrorAction SilentlyContinue
     Invoke-WebRequest `
-        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTaskBranch/GitHub/build-validation-matrix.yml" `
+        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTasksBranch/GitHub/build-validation-matrix.yml" `
         -OutFile $file
 }
 
@@ -26,7 +26,7 @@ task UpdatePagesWorkflow {
     [System.IO.FileInfo] $file = "$PSScriptRoot/../.github/workflows/build-pages.yml"
     New-Item -Type Directory $file.Directory -ErrorAction SilentlyContinue
     Invoke-WebRequest `
-        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTaskBranch/GitHub/build-pages.yml" `
+        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTasksBranch/GitHub/build-pages.yml" `
         -OutFile $file
 }
 
@@ -35,7 +35,7 @@ task UpdatePreReleaseWorkflow {
     [System.IO.FileInfo] $file = "$PSScriptRoot\..\.github\workflows\pre-release.yml"
     New-Item -Type Directory $file.Directory -ErrorAction SilentlyContinue
     Invoke-WebRequest `
-        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTaskBranch/GitHub/pre-release-windows.yml" |
+        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTasksBranch/GitHub/pre-release-windows.yml" |
     ForEach-Object { $_ -replace 'MyModuleName', $ModuleName } |
     Out-File $file -NoNewline
 }
@@ -45,7 +45,7 @@ task UpdateReleaseWorkflow {
     [System.IO.FileInfo] $file = "$PSScriptRoot\..\.github\workflows\release.yml"
     New-Item -Type Directory $file.Directory -ErrorAction SilentlyContinue
     Invoke-WebRequest `
-        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTaskBranch/GitHub/release-windows.yml" |
+        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTasksBranch/GitHub/release-windows.yml" |
     ForEach-Object { $_ -replace 'MyModuleName', $ModuleName } |
     Out-File $file -NoNewline
 }
@@ -55,7 +55,7 @@ task UpdateReleaseHotfixWorkflow {
     [System.IO.FileInfo] $file = "$PSScriptRoot\..\.github\workflows\release-hotfix.yml"
     New-Item -Type Directory $file.Directory -ErrorAction SilentlyContinue
     Invoke-WebRequest `
-        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTaskBranch/GitHub/release-hotfix-windows.yml" |
+        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTasksBranch/GitHub/release-hotfix-windows.yml" |
     ForEach-Object { $_ -replace 'MyModuleName', $ModuleName } |
     Out-File $file -NoNewline
 }
@@ -68,10 +68,10 @@ task UpdateWorkflows -Jobs UpdateValidationWorkflow, UpdatePagesWorkflow, Update
 task UpdateIndexPage {
     New-Item -Type Directory "$PSScriptRoot\..\docs" -ErrorAction SilentlyContinue
     Invoke-WebRequest `
-        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTaskBranch/docs/index.md" `
+        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTasksBranch/docs/index.md" `
         -OutFile "$PSScriptRoot\..\docs\index.md"
     Invoke-WebRequest `
-        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTaskBranch/_config.yml" `
+        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTasksBranch/_config.yml" `
         -OutFile "$PSScriptRoot\..\_config.yml"
 }
 
@@ -83,7 +83,7 @@ task UpdateDependabotConfig {
     [System.IO.FileInfo] $file = "$PSScriptRoot\..\.github\dependabot.yml"
     New-Item -Type Directory $file.Directory -ErrorAction SilentlyContinue
     Invoke-WebRequest `
-        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTaskBranch/dependabot/dependabot.yml" |
+        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTasksBranch/dependabot/dependabot.yml" |
     ForEach-Object { $_ -replace 'MyModuleName', $ModuleName } |
     Out-File $file -NoNewline
 }
@@ -95,7 +95,7 @@ task UpdateVsCodeTasks {
     [System.IO.FileInfo] $file = "$PSScriptRoot\..\.vscode\tasks.json"
     New-Item -Type Directory $file.Directory -ErrorAction SilentlyContinue
     Invoke-WebRequest `
-        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTaskBranch/VsCode/tasks.json" `
+        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTasksBranch/VsCode/tasks.json" `
         -OutFile $file
 }
 
@@ -104,7 +104,7 @@ task UpdateVsCodeLaunch {
     [System.IO.FileInfo] $file = "$PSScriptRoot\..\.vscode\launch.json"
     New-Item -Type Directory $file.Directory -ErrorAction SilentlyContinue
     Invoke-WebRequest `
-        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTaskBranch/VsCode/launch.json" |
+        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTasksBranch/VsCode/launch.json" |
     ForEach-Object { $_ -replace 'MyModuleName', $ModuleName } |
     Out-File $file -NoNewline
 }
@@ -114,10 +114,51 @@ task UpdateVsCodeLaunch {
 
 task UpdatePsBuildTasksTasks {
     Invoke-WebRequest `
-        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTaskBranch/tasks/Dotnet-Matrix.Tasks.ps1" `
+        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTasksBranch/tasks/Dotnet-Matrix.Tasks.ps1" `
         -OutFile "$PSScriptRoot\PsBuild.Tasks.ps1"
 }
 
 #endregion
 
-task UpdatePsBuildTasks -Jobs UpdateBuildTasks, UpdateWorkflows, UpdateIndexPage, UpdateDependabotConfig, UpdateVsCodeTasks, UpdateVsCodeLaunch, UpdatePsBuildTasksTasks
+#region Architecture Decision Records
+
+task UpdateAdrTemplate {
+    [System.IO.FileInfo] $file = "$PSScriptRoot\..\adr\adr-template.md"
+    New-Item -ItemType Directory $file.Directory -Force | Out-Null
+    Invoke-WebRequest `
+        -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTasksBranch/adr/adr-template.md" `
+        -OutFile $file
+}
+
+#endregion
+
+#region GitHub Copilot
+
+task UpdateCopilot {
+    $files = @(
+        @{ Source = 'Copilot/instructions/readme.instructions.md'; Target = '.github/instructions/readme.instructions.md' }
+        @{ Source = 'Copilot/instructions/changelog.instructions.md'; Target = '.github/instructions/changelog.instructions.md' }
+        @{ Source = 'Copilot/instructions/adr.instructions.md'; Target = '.github/instructions/adr.instructions.md' }
+        @{ Source = 'Copilot/instructions/build-script.instructions.md'; Target = '.github/instructions/build-script.instructions.md' }
+        @{ Source = 'Copilot/instructions/powershell.instructions.md'; Target = '.github/instructions/powershell.instructions.md' }
+        @{ Source = 'Copilot/instructions/powershell-functions.instructions.md'; Target = '.github/instructions/powershell-functions.instructions.md' }
+        @{ Source = 'Copilot/instructions/pester-tests.instructions.md'; Target = '.github/instructions/pester-tests.instructions.md' }
+        @{ Source = 'Copilot/agents/powershell-refactor.agent.md'; Target = '.github/agents/powershell-refactor.agent.md' }
+        @{ Source = 'Copilot/skills/bump-version/SKILL.md'; Target = '.github/skills/bump-version/SKILL.md' }
+        @{ Source = 'Copilot/skills/powershell-refactoring/SKILL.md'; Target = '.github/skills/powershell-refactoring/SKILL.md' }
+        @{ Source = 'Copilot/skills/psbuildtasks-skill/SKILL.md'; Target = '.github/skills/psbuildtasks-skill/SKILL.md' }
+    )
+    $projectRoot = Join-Path $PSScriptRoot '..'
+
+    foreach ($file in $files) {
+        $target = Join-Path $projectRoot $file.Target
+        New-Item -ItemType Directory -Path (Split-Path $target -Parent) -Force | Out-Null
+        Invoke-WebRequest `
+            -Uri "https://raw.githubusercontent.com/abbgrade/PsBuildTasks/$PsBuildTasksBranch/$($file.Source)" `
+            -OutFile $target
+    }
+}
+
+#endregion
+
+task UpdatePsBuildTasks -Jobs UpdateBuildTasks, UpdateWorkflows, UpdateIndexPage, UpdateDependabotConfig, UpdateVsCodeTasks, UpdateVsCodeLaunch, UpdatePsBuildTasksTasks, UpdateCopilot, UpdateAdrTemplate

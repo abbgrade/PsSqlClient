@@ -28,7 +28,7 @@ param(
 	[int] $BuildNumber,
 
     # Use specific branch from PsBuildTasks.
-    [string] $PsBuildTaskBranch
+    [string] $PsBuildTasksBranch
 )
 
 $ModuleName = 'PsSqlClient'

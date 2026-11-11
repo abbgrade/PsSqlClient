@@ -1,14 +1,15 @@
 ---
 external help file: PsSqlClient.dll-Help.xml
 Module Name: PsSqlClient
-online version:
+online version: https://abbgrade.github.io/PsSqlClient/docs/Export-TSqlTable.html
 schema: 2.0.0
+title: Export-TSqlTable
 ---
 
 # Export-TSqlTable
 
 ## SYNOPSIS
-{{ Fill in the Synopsis }}
+Bulk-copies PowerShell objects into a SQL Server table.
 
 ## SYNTAX
 
@@ -20,21 +21,29 @@ Export-TSqlTable [-InputObject] <PSObject> [-Table] <String> [-BatchSize <Int32>
 ```
 
 ## DESCRIPTION
-{{ Fill in the Description }}
+Accepts objects from the pipeline, creates a tabular data set from their properties, and bulk-copies the rows to the destination table. The input objects should expose compatible properties and value types. Use `-ColumnMapping` when source property names differ from destination column names. If `-Connection` is omitted, the current module connection is used. The command writes no success output.
 
 ## EXAMPLES
 
 ### Example 1
-```
-PS C:\> {{ Add example code here }}
+```powershell
+$connection = Connect-TSqlInstance -DataSource 'localhost' -InitialCatalog 'MyDatabase' -IntegratedSecurity
+Invoke-TSqlCommand -Text 'CREATE TABLE #Import (Id int, Name nvarchar(100))'
+@(
+    [pscustomobject]@{ Id = 1; Name = 'Ada' }
+    [pscustomobject]@{ Id = 2; Name = 'Grace' }
+) | Export-TSqlTable -Table '#Import'
+Get-TSqlValue -Text 'SELECT COUNT(*) FROM #Import'
+Invoke-TSqlCommand -Text 'DROP TABLE #Import'
+$connection | Disconnect-TSqlInstance
 ```
 
-{{ Add example description here }}
+Replace the server and database names with values available in your environment. The scalar query returns `2`; bulk-copy itself does not emit rows.
 
 ## PARAMETERS
 
 ### -BatchSize
-{{ Fill BatchSize Description }}
+The number of rows in each batch sent to the server. If omitted, the SqlClient default is used.
 
 ```yaml
 Type: Int32
@@ -49,7 +58,7 @@ Accept wildcard characters: False
 ```
 
 ### -CheckConstraints
-{{ Fill CheckConstraints Description }}
+Checks table constraints while copying rows.
 
 ```yaml
 Type: SwitchParameter
@@ -64,7 +73,7 @@ Accept wildcard characters: False
 ```
 
 ### -ColumnMapping
-{{ Fill ColumnMapping Description }}
+A hashtable mapping source object property names to destination table column names.
 
 ```yaml
 Type: Hashtable
@@ -79,7 +88,7 @@ Accept wildcard characters: False
 ```
 
 ### -Connection
-{{ Fill Connection Description }}
+The SQL Server connection to use. If omitted, uses the current module connection.
 
 ```yaml
 Type: SqlConnection
@@ -94,7 +103,7 @@ Accept wildcard characters: False
 ```
 
 ### -FireTriggers
-{{ Fill FireTriggers Description }}
+Fires insert triggers on the destination table during the bulk copy.
 
 ```yaml
 Type: SwitchParameter
@@ -109,7 +118,7 @@ Accept wildcard characters: False
 ```
 
 ### -InputObject
-{{ Fill InputObject Description }}
+The object whose properties supply a row. Accepts objects from the pipeline.
 
 ```yaml
 Type: PSObject
@@ -124,7 +133,7 @@ Accept wildcard characters: False
 ```
 
 ### -KeepIdentity
-{{ Fill KeepIdentity Description }}
+Preserves identity values from the input instead of letting SQL Server generate them.
 
 ```yaml
 Type: SwitchParameter
@@ -139,7 +148,7 @@ Accept wildcard characters: False
 ```
 
 ### -KeepNulls
-{{ Fill KeepNulls Description }}
+Preserves null input values in destination columns instead of applying column defaults.
 
 ```yaml
 Type: SwitchParameter
@@ -154,7 +163,7 @@ Accept wildcard characters: False
 ```
 
 ### -Table
-{{ Fill Table Description }}
+The destination table name, optionally schema-qualified (for example, `dbo.Import`).
 
 ```yaml
 Type: String
@@ -169,7 +178,7 @@ Accept wildcard characters: False
 ```
 
 ### -TableLock
-{{ Fill TableLock Description }}
+Requests a bulk-update table lock while copying rows.
 
 ```yaml
 Type: SwitchParameter
@@ -184,7 +193,7 @@ Accept wildcard characters: False
 ```
 
 ### -Timeout
-{{ Fill Timeout Description }}
+The bulk-copy timeout in seconds. If omitted, the SqlClient default is used.
 
 ```yaml
 Type: Int32
@@ -199,7 +208,7 @@ Accept wildcard characters: False
 ```
 
 ### -UseInternalTransaction
-{{ Fill UseInternalTransaction Description }}
+Uses an internal transaction for the bulk-copy operation.
 
 ```yaml
 Type: SwitchParameter
@@ -214,7 +223,7 @@ Accept wildcard characters: False
 ```
 
 ### -ProgressAction
-{{ Fill ProgressAction Description }}
+Controls how PowerShell responds to progress updates.
 
 ```yaml
 Type: ActionPreference
@@ -238,7 +247,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ### System.Management.Automation.SwitchParameter
 ## OUTPUTS
 
-### System.Object
+### None
 ## NOTES
 
 ## RELATED LINKS

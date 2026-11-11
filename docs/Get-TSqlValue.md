@@ -1,14 +1,15 @@
 ---
 external help file: PsSqlClient.dll-Help.xml
 Module Name: PsSqlClient
-online version:
+online version: https://abbgrade.github.io/PsSqlClient/docs/Get-TSqlValue.html
 schema: 2.0.0
+title: Get-TSqlValue
 ---
 
 # Get-TSqlValue
 
 ## SYNOPSIS
-{{ Fill in the Synopsis }}
+Returns the first value from a SQL command or stored procedure.
 
 ## SYNTAX
 
@@ -31,21 +32,24 @@ Get-TSqlValue [-Procedure] <String> [-Schema <String>] [-Database <String>] [[-P
 ```
 
 ## DESCRIPTION
-{{ Fill in the Description }}
+Executes SQL text by default and returns the first column of the first row. Use `-InputFile` to read SQL text from a file, or `-Procedure` to execute a stored procedure. Hashtable entries supplied through `-Parameter` are sent as SQL parameters. If `-Connection` is omitted, the current module connection is used.
 
 ## EXAMPLES
 
 ### Example 1
-```
-PS C:\> {{ Add example code here }}
+```powershell
+$connection = Connect-TSqlInstance -DataSource 'localhost' -InitialCatalog 'MyDatabase' -IntegratedSecurity
+$databaseName = Get-TSqlValue -Text 'SELECT DB_NAME()'
+$databaseName
+$connection | Disconnect-TSqlInstance
 ```
 
-{{ Add example description here }}
+Replace the server and database names with values available in your environment. The command returns the current database name as a scalar value.
 
 ## PARAMETERS
 
 ### -Connection
-{{ Fill Connection Description }}
+The SQL Server connection to use. If omitted, uses the current module connection.
 
 ```yaml
 Type: SqlConnection
@@ -60,7 +64,7 @@ Accept wildcard characters: False
 ```
 
 ### -Database
-{{ Fill Database Description }}
+The database qualifier for the stored procedure. Applies only with `-Procedure`.
 
 ```yaml
 Type: String
@@ -75,7 +79,7 @@ Accept wildcard characters: False
 ```
 
 ### -InputFile
-{{ Fill InputFile Description }}
+The path to a file containing SQL text to execute.
 
 ```yaml
 Type: FileInfo
@@ -90,7 +94,7 @@ Accept wildcard characters: False
 ```
 
 ### -Parameter
-{{ Fill Parameter Description }}
+A hashtable of SQL parameter names and values. Use this instead of interpolating values into SQL text.
 
 ```yaml
 Type: Hashtable
@@ -105,7 +109,7 @@ Accept wildcard characters: False
 ```
 
 ### -Procedure
-{{ Fill Procedure Description }}
+The stored procedure name to execute.
 
 ```yaml
 Type: String
@@ -120,7 +124,7 @@ Accept wildcard characters: False
 ```
 
 ### -Schema
-{{ Fill Schema Description }}
+The schema qualifier for the stored procedure. Applies only with `-Procedure`.
 
 ```yaml
 Type: String
@@ -135,7 +139,7 @@ Accept wildcard characters: False
 ```
 
 ### -Text
-{{ Fill Text Description }}
+The SQL text to execute. This is the default parameter set; `-Command` and `-Query` are aliases.
 
 ```yaml
 Type: String
@@ -150,7 +154,7 @@ Accept wildcard characters: False
 ```
 
 ### -Timeout
-{{ Fill Timeout Description }}
+The command timeout in seconds. If omitted, the SqlClient default is used.
 
 ```yaml
 Type: Int32
@@ -165,7 +169,7 @@ Accept wildcard characters: False
 ```
 
 ### -ProgressAction
-{{ Fill ProgressAction Description }}
+Controls how PowerShell responds to progress updates.
 
 ```yaml
 Type: ActionPreference

@@ -1,22 +1,22 @@
-# Readme
+# PsSqlClient
 
-The PowerShell SQL Client module replaces the SQL Server utilities [SQLCMD](https://docs.microsoft.com/de-de/sql/tools/sqlcmd-utility) and [BCP](https://docs.microsoft.com/en-us/sql/tools/BCP-utility) with native PowerShell commands. It is part of [PsSqlUtils](https://github.com/abbgrade/PsSqlUtils).
+PsSqlClient is a compiled PowerShell module for SQL Server and Azure SQL workflows commonly handled by [SQLCMD](https://learn.microsoft.com/sql/tools/sqlcmd/sqlcmd-utility) and [BCP](https://learn.microsoft.com/sql/tools/bcp-utility). It provides PowerShell commands for connecting to databases, running SQL commands and stored procedures, reading scalar values, and bulk-copying PowerShell objects into tables. It is part of [PsSqlUtils](https://github.com/abbgrade/PsSqlUtils).
 
-For details, visit the [GitHub Pages](https://abbgrade.github.io/PsSqlClient/).
+For command details, visit the [online documentation](https://abbgrade.github.io/PsSqlClient/).
 
 ## Installation
 
-This module can be installed from [PsGallery](https://www.powershellgallery.com/packages/PsSqlClient).
+Install the module from the [PowerShell Gallery](https://www.powershellgallery.com/packages/PsSqlClient):
 
 ```powershell
 Install-Module -Name PsSqlClient -Scope CurrentUser
 ```
 
-Alternatively it can be build and installed from source.
+Alternatively, build and install it from source:
 
-1. Install the development dependencies
-2. Download or clone it from GitHub
-3. Run the installation task:
+1. Clone this repository.
+2. Install InvokeBuild and the project dependencies.
+3. Run the installation task from the repository root:
 
 ```powershell
 Invoke-Build Install
@@ -24,38 +24,40 @@ Invoke-Build Install
 
 ## Usage
 
-See [the command reference](./docs/) for descriptions and examples.
+See the [command reference](https://abbgrade.github.io/PsSqlClient/docs/) for command details and additional examples.
 
 ### Copy from CSV to SQL database
 
 ```powershell
-# connect to a SQL Server using your current Windows login
+# Connect to SQL Server LocalDB using the current Windows login.
 Connect-TSqlInstance -DataSource '(LocalDb)\MSSQLLocalDB'
 
-# create a temporary table with the columns of your CSV file
+# Create a temporary table with columns matching the CSV file.
 Invoke-TSqlCommand 'CREATE TABLE #Test (Id INT NULL, Name NVARCHAR(MAX))'
 
-# copy the data from CSV to the SQL table
+# Import the CSV rows into the table.
 Import-Csv 'test.csv' | Export-TSqlTable '#Test'
 ```
+
+This example requires SQL Server LocalDB and a `test.csv` file with `Id` and `Name` columns.
 
 ### Get a single value
 
 ```powershell
-# connect to a SQL Server using your current Windows login
+# Connect to SQL Server LocalDB using the current Windows login.
 Connect-TSqlInstance -DataSource '(LocalDb)\MSSQLLocalDB'
 
-# get a scalar value from the database
+# Get a scalar value from the database.
 [string] $databaseName = Get-TSqlValue 'SELECT DB_NAME()'
 ```
 
 ### Parameterize a query and process results in a pipeline
 
 ```powershell
-# connect to a SQL Server using your current Windows login
+# Connect to SQL Server LocalDB using the current Windows login.
 Connect-TSqlInstance -DataSource '(LocalDb)\MSSQLLocalDB'
 
-# get a result from the database and filter the first five by name
+# Get table metadata from master, then sort and select the first five rows.
 Invoke-TSqlProcedure 'sp_tables' @{ 'table_qualifier' = 'master' } |
     Sort-Object TABLE_NAME |
     Select-Object -First 5
@@ -63,21 +65,15 @@ Invoke-TSqlProcedure 'sp_tables' @{ 'table_qualifier' = 'master' } |
 
 ## Commands
 
-| Command                                | Description                                            | Status  |
-| -------------------------------------- | ------------------------------------------------------ | ------- |
-| Connect-Instance                       | Create a new database connection.                      | &#9744; |
-| &#11185; by Connection String          | Use a custom connection string.                        | &#9745; |
-| &#11185; by Properties                 | Use specific properties for host, database, user, etc. | &#9745; |
-| &#11185; with AD credentials           | Use integrated security                                | &#9745; |
-| &#11185; to Azure SQL                  | Connect to Azure SQL (token-based)                     | &#9745; |
-| &#11185; to Azure SQL                  | Connect to Azure SQL (AAD)                             | &#9745; |
-| &#11185; global connection             | Save and reuse the connection                          | &#9745; |
-| Disconnect-Instance                    | Close connection                                       | &#9745; |
-| Invoke-Command                         | Execute stored procedure or select data                | &#9745; |
-| &#11185; Procedure instead of SQL text | Execute procedure by procedure name                    | &#9745; |
-| &#11185; SQL text from file            | Execute sql command from file                          | &#9745; |
-| Export-Table                           | Insert data                                            | &#9745; |
-| &#11185; show progress                 | show how many rows already inserted                    | &#9744; |
+| Command | Description |
+| --- | --- |
+| [Connect-TSqlInstance](./docs/Connect-TSqlInstance.md) | Open a SQL Server or Azure SQL connection. |
+| [Disconnect-TSqlInstance](./docs/Disconnect-TSqlInstance.md) | Close a connection. |
+| [Test-TSqlConnection](./docs/Test-TSqlConnection.md) | Test a connection and its current database. |
+| [Invoke-TSqlCommand](./docs/Invoke-TSqlCommand.md) | Run SQL text, a SQL file, or a stored procedure and return result rows. |
+| [Invoke-TSqlProcedure](./docs/Invoke-TSqlProcedure.md) | Run a stored procedure, SQL text, or a SQL file and return result rows. |
+| [Get-TSqlValue](./docs/Get-TSqlValue.md) | Return the first value from a SQL command or stored procedure. |
+| [Export-TSqlTable](./docs/Export-TSqlTable.md) | Bulk-copy pipeline objects into a SQL table. |
 
 ## Changelog
 
@@ -88,7 +84,7 @@ See the [changelog](./CHANGELOG.md) file.
 [![.github/workflows/build-validation.yml](https://github.com/abbgrade/PsSqlClient/actions/workflows/build-validation.yml/badge.svg?branch=develop)](https://github.com/abbgrade/PsSqlClient/actions/workflows/build-validation.yml)
 
 - See the [architecture decision records](./adr/README.md) for significant architectural decisions.
-- This is a [Portable Module](https://docs.microsoft.com/de-de/powershell/scripting/dev-cross-plat/writing-portable-modules?view=powershell-7) based on [PowerShell Standard](https://github.com/powershell/powershellstandard) and [.NET Standard](https://docs.microsoft.com/en-us/dotnet/standard/net-standard).
+- This is a compiled .NET 8 PowerShell module. Its cmdlets are implemented in C# and use Microsoft.Data.SqlClient.
 - [VSCode](https://code.visualstudio.com) is recommended as IDE. [VSCode Tasks](https://code.visualstudio.com/docs/editor/tasks) are configured.
 - Build automation is based on [InvokeBuild](https://github.com/nightroman/Invoke-Build)
 - Documentation is based on [platyPs](https://github.com/PowerShell/platyPS)
@@ -106,7 +102,7 @@ You can build the module using the VS Code build task or with the command `Invok
 
 ### Testing
 
-The tests scripts are based on Pester. If it is not installed, install it with the command `Install-Module Pester -Force -SkipPublisherCheck`. Some tests require a SQL Server. Therefore the module PsSqlTestServer is used, that can be installed by `Install-Module PsSqlTestServer -Scope CurrentUser`. The test creates a SQL Server in a Docker container. If needed, [install Docker](https://www.docker.com/get-started). The container are created using PSDocker, which can be installed using `Install-Module PSDocker -Scope CurrentUser`.
+The tests are based on Pester. If it is not installed, install it with `Install-Module Pester -Force -SkipPublisherCheck`. Database tests use PsSqlTestServer, which can be installed with `Install-Module PsSqlTestServer -Scope CurrentUser`. Docker-based tests create a SQL Server container; install [Docker](https://www.docker.com/get-started) and PSDocker (`Install-Module PSDocker -Scope CurrentUser`) to run them. Other test groups may require LocalDB or Azure SQL credentials.
 
 For local testing use the VSCode test tasks or execute the test scripts directly or with `Invoke-Pester`.
 The InvokeBuild test tasks are for CI and do not generate console output.
@@ -115,7 +111,7 @@ The InvokeBuild test tasks are for CI and do not generate console output.
 
 1. Create a release branch using git-flow.
 2. Update the version number in the module manifest.
-3. Extend the changelog in this readme.
+3. Update the changelog in [CHANGELOG.md](./CHANGELOG.md).
 4. If you want to create a pre-release.
    1. Push the release branch to github, to publish the pre-release to PsGallery.
 5. Finish release using git-flow.

@@ -1,14 +1,15 @@
 ---
 external help file: PsSqlClient.dll-Help.xml
 Module Name: PsSqlClient
-online version:
+online version: https://abbgrade.github.io/PsSqlClient/docs/Test-TSqlConnection.html
 schema: 2.0.0
+title: Test-TSqlConnection
 ---
 
 # Test-TSqlConnection
 
 ## SYNOPSIS
-{{ Fill in the Synopsis }}
+Tests whether a SQL Server connection is open and its current database is online.
 
 ## SYNTAX
 
@@ -18,21 +19,23 @@ Test-TSqlConnection [[-Connection] <SqlConnection>] [-Reconnect] [-ProgressActio
 ```
 
 ## DESCRIPTION
-{{ Fill in the Description }}
+Returns `$true` when the connection is open and a query confirms that its current database is online; otherwise, returns `$false`. The command does not create or close a connection. With `-Reconnect`, it attempts to reopen the connection if the database-status query raises a SQL error, then tests the database again.
 
 ## EXAMPLES
 
 ### Example 1
 ```powershell
-PS C:\> {{ Add example code here }}
+$connection = Connect-TSqlInstance -DataSource 'localhost' -InitialCatalog 'MyDatabase' -IntegratedSecurity
+Test-TSqlConnection -Connection $connection
+$connection | Disconnect-TSqlInstance
 ```
 
-{{ Add example description here }}
+Replace the server and database names with values available in your environment. The test returns `$true` when the connection and database are ready, and `$false` when they are not.
 
 ## PARAMETERS
 
 ### -Connection
-{{ Fill Connection Description }}
+The SQL Server connection to test. If omitted, uses the current module connection. Accepts a `Microsoft.Data.SqlClient.SqlConnection` from the pipeline.
 
 ```yaml
 Type: SqlConnection
@@ -47,7 +50,7 @@ Accept wildcard characters: False
 ```
 
 ### -Reconnect
-Tries a reconnect on negative connection test.
+If the database-status query raises a SQL error, attempts to reopen the connection and rerun the database check. It does not retry when the connection is already closed before the check.
 
 ```yaml
 Type: SwitchParameter
@@ -62,7 +65,7 @@ Accept wildcard characters: False
 ```
 
 ### -ProgressAction
-{{ Fill ProgressAction Description }}
+Controls how PowerShell responds to progress updates.
 
 ```yaml
 Type: ActionPreference

@@ -398,6 +398,7 @@ namespace PsSqlClient
             ValueFromPipeline = true,
             ValueFromPipelineByPropertyName = true)]
         [ValidateNotNullOrEmpty()]
+        [Alias("SecurePassword")]
         public SecureString Password { get; set; }
 
         #endregion

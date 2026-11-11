@@ -1,14 +1,15 @@
 ---
 external help file: PsSqlClient.dll-Help.xml
 Module Name: PsSqlClient
-online version:
+online version: https://abbgrade.github.io/PsSqlClient/docs/Connect-TSqlInstance.html
 schema: 2.0.0
+title: Connect-TSqlInstance
 ---
 
 # Connect-TSqlInstance
 
 ## SYNOPSIS
-{{ Fill in the Synopsis }}
+Opens a SQL Server or Azure SQL connection.
 
 ## SYNTAX
 
@@ -71,21 +72,34 @@ Connect-TSqlInstance [-DataSource] <String> [-Port <Int32>] [[-InitialCatalog] <
 ```
 
 ## DESCRIPTION
-{{ Fill in the Description }}
+Opens a `Microsoft.Data.SqlClient.SqlConnection` and sets it as the module's current connection. You can provide a connection string or connection properties. Authentication options include integrated security, SQL credentials, an access token, or a token acquired with Azure Identity's `DefaultAzureCredential`. Commands that accept `-Connection` use this current connection when that parameter is omitted.
 
 ## EXAMPLES
 
 ### Example 1
-```
-PS C:\> {{ Add example code here }}
+```powershell
+$connection = Connect-TSqlInstance -DataSource 'localhost' -InitialCatalog 'MyDatabase' -IntegratedSecurity
+$connection.State
+$connection | Disconnect-TSqlInstance
 ```
 
-{{ Add example description here }}
+Replace the server and database names with values available in your environment. The connection state is `Open`.
+
+### Example 2
+```powershell
+$connection = Connect-TSqlInstance `
+    -DataSource 'myserver.database.windows.net' `
+    -InitialCatalog 'MyDatabase' `
+    -AcquireToken
+$connection | Disconnect-TSqlInstance
+```
+
+Use this form for Azure SQL when a `DefaultAzureCredential` identity is configured and authorized to access the database. The command returns an open SQL connection.
 
 ## PARAMETERS
 
 ### -AccessToken
-{{ Fill AccessToken Description }}
+An access token to use for token-based authentication. The token must be valid for the target SQL service.
 
 ```yaml
 Type: String
@@ -100,7 +114,7 @@ Accept wildcard characters: False
 ```
 
 ### -AcquireToken
-{{ Fill AcquireToken Description }}
+Acquires a token using Azure Identity's `DefaultAzureCredential`. Use a configured identity with permission to access the target database.
 
 ```yaml
 Type: SwitchParameter
@@ -115,7 +129,7 @@ Accept wildcard characters: False
 ```
 
 ### -Authentication
-{{ Fill Authentication Description }}
+The SqlClient authentication method. If omitted, the module selects a default based on the connection and authentication inputs; Azure SQL without explicit credentials uses Active Directory default authentication.
 
 ```yaml
 Type: SqlAuthenticationMethod
@@ -131,7 +145,7 @@ Accept wildcard characters: False
 ```
 
 ### -ConnectRetryCount
-{{ Fill ConnectRetryCount Description }}
+The number of connection retry attempts. `-RetryCount` is an alias.
 
 ```yaml
 Type: Int32
@@ -146,7 +160,7 @@ Accept wildcard characters: False
 ```
 
 ### -ConnectRetryInterval
-{{ Fill ConnectRetryInterval Description }}
+The delay in seconds between connection retry attempts. `-RetryInterval` is an alias.
 
 ```yaml
 Type: Int32
@@ -161,7 +175,7 @@ Accept wildcard characters: False
 ```
 
 ### -ConnectTimeout
-{{ Fill ConnectTimeout Description }}
+The connection timeout in seconds. If omitted, the SqlClient default is used. The module raises the timeout if needed to cover the configured retry count and interval.
 
 ```yaml
 Type: Int32
@@ -176,7 +190,7 @@ Accept wildcard characters: False
 ```
 
 ### -ConnectionString
-{{ Fill ConnectionString Description }}
+The complete connection string. For token-based authentication, use this parameter set together with `-AccessToken` or `-AcquireToken`.
 
 ```yaml
 Type: String
@@ -203,7 +217,7 @@ Accept wildcard characters: False
 ```
 
 ### -Credential
-{{ Fill Credential Description }}
+A `PSCredential` containing the user name and password for credential-based authentication.
 
 ```yaml
 Type: PSCredential
@@ -218,7 +232,7 @@ Accept wildcard characters: False
 ```
 
 ### -DataSource
-{{ Fill DataSource Description }}
+The SQL Server or Azure SQL server name. `-Server`, `-ServerName`, and `-ServerInstance` are aliases.
 
 ```yaml
 Type: String
@@ -233,7 +247,7 @@ Accept wildcard characters: False
 ```
 
 ### -InitialCatalog
-{{ Fill InitialCatalog Description }}
+The database to connect to. It is optional for basic and credential parameter sets and required when using an access token or acquiring a token with the properties parameter sets. `-Database` and `-DatabaseName` are aliases.
 
 ```yaml
 Type: String
@@ -260,7 +274,7 @@ Accept wildcard characters: False
 ```
 
 ### -IntegratedSecurity
-{{ Fill IntegratedSecurity Description }}
+Enables integrated authentication using the connection's integrated-security setting.
 
 ```yaml
 Type: SwitchParameter
@@ -275,12 +289,12 @@ Accept wildcard characters: False
 ```
 
 ### -Password
-{{ Fill Password Description }}
+The password for `-UserId`, supplied as a `SecureString`. `-SecurePassword` is an alias.
 
 ```yaml
 Type: SecureString
 Parameter Sets: Properties_Credential
-Aliases:
+Aliases: SecurePassword
 
 Required: True
 Position: 1
@@ -290,7 +304,7 @@ Accept wildcard characters: False
 ```
 
 ### -Port
-{{ Fill Port Description }}
+The SQL Server port. When supplied, it is appended to the data source.
 
 ```yaml
 Type: Int32
@@ -305,7 +319,7 @@ Accept wildcard characters: False
 ```
 
 ### -Resource
-{{ Fill Resource Description }}
+The Azure resource for token acquisition. Defaults to `https://database.windows.net`; the module requests the `/.default` scope for this resource.
 
 ```yaml
 Type: String
@@ -320,7 +334,7 @@ Accept wildcard characters: False
 ```
 
 ### -TrustServerCertificate
-{{ Fill TrustServerCertificate Description }}
+Trusts the server certificate without validating it. Use only when appropriate for your environment because this bypasses certificate validation.
 
 ```yaml
 Type: SwitchParameter
@@ -335,7 +349,7 @@ Accept wildcard characters: False
 ```
 
 ### -UserId
-{{ Fill UserId Description }}
+The user name for credential-based authentication. Supply it with `-Password`.
 
 ```yaml
 Type: String
@@ -350,7 +364,7 @@ Accept wildcard characters: False
 ```
 
 ### -ProgressAction
-{{ Fill ProgressAction Description }}
+Controls how PowerShell responds to progress updates.
 
 ```yaml
 Type: ActionPreference

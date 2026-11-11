@@ -1,14 +1,15 @@
 ---
 external help file: PsSqlClient.dll-Help.xml
 Module Name: PsSqlClient
-online version:
+online version: https://abbgrade.github.io/PsSqlClient/docs/Disconnect-TSqlInstance.html
 schema: 2.0.0
+title: Disconnect-TSqlInstance
 ---
 
 # Disconnect-TSqlInstance
 
 ## SYNOPSIS
-{{ Fill in the Synopsis }}
+Closes a SQL Server connection.
 
 ## SYNTAX
 
@@ -18,21 +19,22 @@ Disconnect-TSqlInstance [[-Connection] <SqlConnection>] [-ProgressAction <Action
 ```
 
 ## DESCRIPTION
-{{ Fill in the Description }}
+Closes the specified connection. If `-Connection` is omitted, the module's current connection is used. When that is the current module connection, it is cleared after closing.
 
 ## EXAMPLES
 
 ### Example 1
-```
-PS C:\> {{ Add example code here }}
+```powershell
+$connection = Connect-TSqlInstance -DataSource 'localhost' -InitialCatalog 'MyDatabase' -IntegratedSecurity
+$connection | Disconnect-TSqlInstance
 ```
 
-{{ Add example description here }}
+Replace the server and database names with values available in your environment. The command closes the connection and produces no success output.
 
 ## PARAMETERS
 
 ### -Connection
-{{ Fill Connection Description }}
+The connection to close. If omitted, uses the current module connection. Accepts a `Microsoft.Data.SqlClient.SqlConnection` from the pipeline.
 
 ```yaml
 Type: SqlConnection
@@ -47,7 +49,7 @@ Accept wildcard characters: False
 ```
 
 ### -ProgressAction
-{{ Fill ProgressAction Description }}
+Controls how PowerShell responds to progress updates.
 
 ```yaml
 Type: ActionPreference
@@ -69,7 +71,7 @@ This cmdlet supports the common parameters: -Debug, -ErrorAction, -ErrorVariable
 ### Microsoft.Data.SqlClient.SqlConnection
 ## OUTPUTS
 
-### System.Object
+### None
 ## NOTES
 
 ## RELATED LINKS

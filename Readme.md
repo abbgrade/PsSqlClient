@@ -1,5 +1,7 @@
 # PsSqlClient
 
+[![.github/workflows/build-validation.yml](https://github.com/abbgrade/PsSqlClient/actions/workflows/build-validation.yml/badge.svg)](https://github.com/abbgrade/PsSqlClient/actions/workflows/build-validation.yml)
+
 PsSqlClient is a compiled PowerShell module for SQL Server and Azure SQL workflows commonly handled by [SQLCMD](https://learn.microsoft.com/sql/tools/sqlcmd/sqlcmd-utility) and [BCP](https://learn.microsoft.com/sql/tools/bcp-utility). It provides PowerShell commands for connecting to databases, running SQL commands and stored procedures, reading scalar values, and bulk-copying PowerShell objects into tables. It is part of [PsSqlUtils](https://github.com/abbgrade/PsSqlUtils).
 
 For command details, visit the [online documentation](https://abbgrade.github.io/PsSqlClient/).

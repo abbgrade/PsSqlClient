@@ -113,11 +113,51 @@ You can build the module using the VS Code build task or with the command `Invok
 
 ### Testing
 
-The tests are based on Pester. If it is not installed, install it with `Install-Module Pester -Force -SkipPublisherCheck`. Database tests use PsSqlTestServer 1.11.0, which can be installed with `Install-Module PsSqlTestServer -RequiredVersion 1.11.0 -Scope CurrentUser -Force`. Docker-based tests create a SQL Server container; install [Docker](https://www.docker.com/get-started) and PSDocker (`Install-Module PSDocker -Scope CurrentUser`) to run them. Other test groups may require LocalDB or Azure SQL credentials.
+The tests use Pester and [PsSqlTestServer](https://github.com/abbgrade/PsSqlTestServer). Install the common test modules with:
 
-For Azure SQL tests, configure a subscription using `PSSQLTESTSERVER_AZURE_SUBSCRIPTION`, a settings file, or the current Azure context. For example, create the ignored test settings file with `New-SqlTestSettings -AzureSubscription <name-or-id> -Directory .\test` from the project root.
+```powershell
+Install-Module Pester -MinimumVersion 5.2.0 -SkipPublisherCheck -Force
+Install-Module PsSqlTestServer -RequiredVersion 1.11.0 -Force
+```
 
-The export, disconnect, value, command, procedure, and connection tests select LocalDB, then Docker, then Azure. To allow Azure fallback, set `AllowBillableResources` to the JSON boolean `true` in `.PsSqlTestServer.settings.json`, or set `PSSQLTESTSERVER_ALLOW_BILLABLE_RESOURCES=true`. A subscription alone does not grant consent. Azure also requires the Az modules, an authenticated context, the existing PsSqlTestServer resource group, and permissions and network access to create and connect to Azure SQL resources.
+Choose at least one SQL test backend. Tests that use the shared backend selection try LocalDB, then Docker, then Azure SQL; backend-specific tests run when that backend is available.
+
+#### LocalDB (Windows)
+
+Install the `PsSqlLocalDb` PowerShell module and the SQL Server Express LocalDB engine:
+
+```powershell
+Install-Module PsSqlLocalDb
+```
+
+Install LocalDB using the [SQL Server Express LocalDB instructions](https://learn.microsoft.com/en-us/sql/database-engine/configure-windows/sql-server-express-localdb). The module alone does not install the database engine. Check that the LocalDB utility is available by running `sqllocaldb info`.
+
+#### Docker
+
+Install [Docker](https://www.docker.com/get-started), start its engine, and make sure the current user can connect to it. Then install the PowerShell module used by the tests:
+
+```powershell
+Install-Module PSDocker
+```
+
+#### Azure SQL
+
+Azure tests create Azure SQL resources. Install the Az modules required by PsSqlTestServer, then authenticate and select the test subscription:
+
+```powershell
+Install-Module Az.Accounts, Az.Resources, Az.Sql
+Connect-AzAccount
+Set-AzContext -Subscription '<subscription-name-or-id>'
+```
+
+Alternatively, set `PSSQLTESTSERVER_AZURE_SUBSCRIPTION` or create the ignored settings file from the repository root:
+
+```powershell
+Import-Module PsSqlTestServer
+New-SqlTestSettings -AzureSubscription '<subscription-name-or-id>' -Directory .\test
+```
+
+Azure also requires the existing PsSqlTestServer resource group, permission and network access to create and connect to Azure SQL resources, and explicit consent to use billable resources. Set `AllowBillableResources` to the JSON boolean `true` in `test/.PsSqlTestServer.settings.json`, or set `PSSQLTESTSERVER_ALLOW_BILLABLE_RESOURCES=true`. A subscription alone does not grant this consent.
 
 Azure test resources may remain after a failure and continue to incur charges. Configure an Azure Cost Management budget with alerts before running these tests, and inspect and remove leftover resources afterward. Budget alerts do not automatically stop spending.
 

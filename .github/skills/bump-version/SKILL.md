@@ -9,6 +9,7 @@ argument-hint: "Optional target version, for example 1.18.0"
 ## When to Use
 
 - The user asks to bump a project's version, prepare a release, or set a specific version.
+- Do not use this skill for changelog-only placement of notes into an existing version section; follow the changelog instructions and leave version metadata unchanged.
 
 ## Procedure
 

@@ -1,5 +1,9 @@
 $LoadedAssemblies = [System.AppDomain]::CurrentDomain.GetAssemblies()
 
+if ( -not ( Get-Module Az.Accounts ) -and ( Get-Module -ListAvailable Az.Accounts ) ) {
+    Write-Warning 'Az.Accounts is not loaded. If you use it in this session, import Az.Accounts before PsSqlClient in a new PowerShell session to avoid Azure assembly conflicts.'
+}
+
 @(
     "$PSScriptRoot/Azure.Core.dll",
     "$PSScriptRoot/Azure.Identity.dll",

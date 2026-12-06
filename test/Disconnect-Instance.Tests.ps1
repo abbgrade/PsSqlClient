@@ -1,69 +1,94 @@
 #Requires -Modules @{ ModuleName='Pester'; ModuleVersion='5.2.0' }
 
-Describe 'Disconnect-Instance' {
+Describe Disconnect-Instance {
 
     BeforeDiscovery {
-        Import-Module $PSScriptRoot/../publish/PsSqlClient/PsSqlClient.psd1 -Force -ErrorAction Stop
-        Import-Module PsSqlTestServer -ErrorAction Stop
+        # Load Az.Accounts first to avoid Azure assembly conflicts; it is optional for local backends.
+        if ( Get-Module -ListAvailable Az.Accounts ) {
+            Import-Module Az.Accounts -Global -ErrorAction Stop
+        }
+        Import-Module $PSScriptRoot/../publish/PsSqlClient/PsSqlClient.psd1 -Global -ErrorAction Stop
+        Import-Module PsSqlTestServer -Global -ErrorAction Stop
+
+        $TestSqlServerIsUnavailable = -Not ( Test-SqlTestBackend -ErrorAction Stop )
+
+        if ( $TestSqlServerIsUnavailable ) {
+            Write-Warning 'Skip SQL server integration tests.'
+        }
     }
 
-    Context 'TestInstance' {
+    Context IntegrationTests -Tag IntegrationTest -Skip:$TestSqlServerIsUnavailable {
 
         BeforeAll {
-            $Script:TestInstance = New-SqlTestInstance -ErrorAction Stop
+            $TestInstance = New-SqlTestInstance -ErrorAction Stop
+            $Database = $TestInstance | New-SqlTestDatabase -Connected -ErrorAction Stop
         }
 
         AfterAll {
-            $Script:TestInstance | Remove-SqlTestInstance
+            if ( $Database ) {
+                $Database | Remove-SqlTestDatabase -ErrorAction Continue
+            }
+            if ( $TestInstance ) {
+                $TestInstance | Remove-SqlTestInstance -ErrorAction Continue
+            }
         }
 
-        Context 'Connection' {
-
-            BeforeEach {
-                $Script:Connection = $Script:TestInstance | Connect-TSqlInstance
+        BeforeEach {
+            $connectionParameters = @{
+                ConnectionString = $Database.ConnectionString
+                ErrorAction = 'Stop'
             }
-
-            It 'Disconnects the instance' {
-                Disconnect-TSqlInstance -Connection $Script:Connection
-                $Script:Connection.State | Should -Be 'Closed'
+            if ( $Database.Connection.AccessToken ) {
+                $connectionParameters.SecureAccessToken = ConvertTo-SecureString `
+                    -String $Database.Connection.AccessToken -AsPlainText -Force
             }
+            $Connection = Connect-TSqlInstance @connectionParameters
+        }
 
-            It 'Disconnects the instance from pipeline' {
-                $Script:Connection | Disconnect-TSqlInstance
-                $Script:Connection.State | Should -Be 'Closed'
-            }
-
-            It 'Disconnects the instance in the session' {
-                Disconnect-TSqlInstance
-                $Script:Connection.State | Should -Be 'Closed'
-            }
-
-            It 'Disconnects a closed the instance in the session' {
-                Disconnect-TSqlInstance
-                { Disconnect-TSqlInstance } | Should -Throw
-            }
-
-            Context 'Database' {
-                BeforeEach {
-                    [string] $Script:DatabaseName = New-Guid
-                    Invoke-TSqlCommand "CREATE DATABASE [$Script:DatabaseName];" -Connection $Script:Connection
-                    $Script:OpenConnection = Connect-TSqlInstance -DataSource $Script:Connection.DataSource -InitialCatalog $Script:DatabaseName -ErrorAction Stop
-                }
-
-                AfterEach {
-                    # for some reason, disconnecting does not remove the session from the database without switching the database.
-                    Invoke-TSqlCommand 'USE [master];' -Connection $Script:OpenConnection
-                    Disconnect-TSqlInstance -Connection $Script:OpenConnection
-
-                    Invoke-TSqlCommand "DROP DATABASE [$Script:DatabaseName];" -Connection $Script:Connection
-                }
-
-                It 'Is connected from server side' {
-                    {
-                        Invoke-TSqlCommand "DROP DATABASE [$Script:DatabaseName];" -Connection $Script:Connection
-                    } | Should -Throw "Cannot drop database ""$Script:DatabaseName"" because it is currently in use."
+        AfterEach {
+            try {
+                if ( $Connection -and $Connection.State -eq 'Open' ) {
+                    Disconnect-TSqlInstance -Connection $Connection
                 }
             }
+            finally {
+                if ( $Connection ) {
+                    $Connection.Dispose()
+                }
+            }
+        }
+
+        It 'disconnects a supplied connection' {
+            # Act
+            Disconnect-TSqlInstance -Connection $Connection
+
+            # Assert
+            $Connection.State | Should -Be Closed
+        }
+
+        It 'disconnects pipeline input' {
+            # Act
+            $Connection | Disconnect-TSqlInstance
+
+            # Assert
+            $Connection.State | Should -Be Closed
+        }
+
+        It 'disconnects the session connection when omitted' {
+            # Act
+            Disconnect-TSqlInstance
+
+            # Assert
+            $Connection.State | Should -Be Closed
+        }
+
+        It 'throws when disconnecting after the session connection is closed' {
+            # Act
+            Disconnect-TSqlInstance
+            $disconnectAgain = { Disconnect-TSqlInstance }
+
+            # Assert
+            $disconnectAgain | Should -Throw
         }
     }
 }

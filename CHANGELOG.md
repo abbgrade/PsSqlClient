@@ -7,12 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Connect-TSqlInstance` accepts secure access tokens returned by Az.Accounts.
+
 ### Changed
 
+- Warn when PsSqlClient is imported before an installed Az.Accounts module.
 - Updated Azure.Core to 1.57.0 for compatibility with Az v16.2.0
 - Updated Azure.Identity to 1.21.0 for compatibility with Az v16.2.0
 - removed Microsoft.Azure.Services.AppAuthentication
 - `ConnectInstanceCommand`: Removed legacy `AzureServiceTokenProvider` dependency and replace with `DefaultAzureCredential` from `Azure.Identity`
+- Added per-record connection and authentication diagnostics to `Connect-TSqlInstance` verbose output.
+
+### Deprecated
+
+- `Connect-TSqlInstance -AccessToken` emits a warning; use `-SecureAccessToken` instead.
+
+### Fixed
+
+- `Connect-TSqlInstance` uses each pipeline object's credentials and reuses an acquired token across database connections.
+- Fixed pipeline binding for separate username and password properties and credential-containing connection strings.
 
 ## [2.3.1] - 2025-12-18
 

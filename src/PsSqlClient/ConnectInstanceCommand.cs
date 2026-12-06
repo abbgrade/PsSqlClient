@@ -19,9 +19,11 @@ namespace PsSqlClient
         #region ParameterSets
         private const string PARAMETERSET_CONNECTION_STRING = "ConnectionString";
         private const string PARAMETERSET_CONNECTION_STRING_TOKEN = "ConnectionString_withToken";
+        private const string PARAMETERSET_CONNECTION_STRING_SECURE_TOKEN = "ConnectionString_withSecureToken";
         private const string PARAMETERSET_CONNECTION_STRING_ACQUIRE_TOKEN = "ConnectionString_acquireToken";
         private const string PARAMETERSET_PROPERTIES_BASIC = "Properties_Basic";
         private const string PARAMETERSET_PROPERTIES_BASIC_TOKEN = "Properties_Basic_withToken";
+        private const string PARAMETERSET_PROPERTIES_BASIC_SECURE_TOKEN = "Properties_Basic_withSecureToken";
         private const string PARAMETERSET_PROPERTIES_BASIC_ACQUIRE_TOKEN = "Properties_Basic_acquireToken";
         private const string PARAMETERSET_PROPERTIES_CREDENTIAL_PROPERTIES = "Properties_Credential";
         private const string PARAMETERSET_PROPERTIES_CREDENTIAL_OBJECT = "Properties_CredentialObject";
@@ -36,6 +38,7 @@ namespace PsSqlClient
 
         internal static SqlConnection SessionConnection { get; set; }
         private readonly CancellationTokenSource _cancellationTokenSource = new();
+        private int _recordCount;
         private SqlConnectionStringBuilder ConnectionStringBuilder { get; set; } = new();
 
         private bool IsAzureSql
@@ -64,6 +67,12 @@ namespace PsSqlClient
             Mandatory = true,
             ValueFromPipelineByPropertyName = true
         )]
+        [Parameter(
+            ParameterSetName = PARAMETERSET_CONNECTION_STRING_SECURE_TOKEN,
+            Position = 0,
+            Mandatory = true,
+            ValueFromPipelineByPropertyName = true
+        )]
         [ValidateNotNullOrEmpty()]
         public string ConnectionString
         {
@@ -71,16 +80,12 @@ namespace PsSqlClient
             set
             {
                 ConnectionStringBuilder.ConnectionString = value;
+                UserId = null;
+                Password = null;
 
                 // move user id from connection string to credential
                 if (!string.IsNullOrWhiteSpace(ConnectionStringBuilder.UserID))
                 {
-                    if (UserId != null && UserId != ConnectionStringBuilder.UserID)
-                    {
-                        WriteWarning($"Conflicting user from parameter '{UserId}' and connection string '{ConnectionStringBuilder.UserID}'.");
-                    }
-
-                    WriteVerbose("move user id from connection string to property.");
                     UserId = ConnectionStringBuilder.UserID;
                     ConnectionStringBuilder.Remove("User ID");
                 }
@@ -89,12 +94,6 @@ namespace PsSqlClient
                 if (!string.IsNullOrWhiteSpace(ConnectionStringBuilder.Password))
                 {
                     var connectionStringSecurePassword = new NetworkCredential("", ConnectionStringBuilder.Password).SecurePassword;
-                    if (Password != null && Password != connectionStringSecurePassword)
-                    {
-                        WriteWarning("Conflicting password from parameter and connection string'.");
-                    }
-
-                    WriteVerbose("move password from connection string to property.");
                     Password = connectionStringSecurePassword;
                     ConnectionStringBuilder.Remove("Password");
                 }
@@ -111,6 +110,12 @@ namespace PsSqlClient
         )]
         [Parameter(
             ParameterSetName = PARAMETERSET_PROPERTIES_BASIC_TOKEN,
+            Position = 0,
+            Mandatory = true,
+            ValueFromPipelineByPropertyName = true
+        )]
+        [Parameter(
+            ParameterSetName = PARAMETERSET_PROPERTIES_BASIC_SECURE_TOKEN,
             Position = 0,
             Mandatory = true,
             ValueFromPipelineByPropertyName = true
@@ -150,6 +155,10 @@ namespace PsSqlClient
             ValueFromPipelineByPropertyName = true
         )]
         [Parameter(
+            ParameterSetName = PARAMETERSET_PROPERTIES_BASIC_SECURE_TOKEN,
+            ValueFromPipelineByPropertyName = true
+        )]
+        [Parameter(
             ParameterSetName = PARAMETERSET_PROPERTIES_BASIC_ACQUIRE_TOKEN,
             ValueFromPipelineByPropertyName = true
         )]
@@ -171,6 +180,12 @@ namespace PsSqlClient
         )]
         [Parameter(
             ParameterSetName = PARAMETERSET_PROPERTIES_BASIC_TOKEN,
+            Position = 1,
+            Mandatory = true,
+            ValueFromPipelineByPropertyName = true
+        )]
+        [Parameter(
+            ParameterSetName = PARAMETERSET_PROPERTIES_BASIC_SECURE_TOKEN,
             Position = 1,
             Mandatory = true,
             ValueFromPipelineByPropertyName = true
@@ -212,6 +227,11 @@ namespace PsSqlClient
             ValueFromPipelineByPropertyName = true
         )]
         [Parameter(
+            ParameterSetName = PARAMETERSET_PROPERTIES_BASIC_SECURE_TOKEN,
+            Mandatory = false,
+            ValueFromPipelineByPropertyName = true
+        )]
+        [Parameter(
             ParameterSetName = PARAMETERSET_PROPERTIES_CREDENTIAL_PROPERTIES,
             Mandatory = false,
             ValueFromPipelineByPropertyName = true
@@ -245,6 +265,10 @@ namespace PsSqlClient
             ValueFromPipelineByPropertyName = true
         )]
         [Parameter(
+            ParameterSetName = PARAMETERSET_PROPERTIES_BASIC_SECURE_TOKEN,
+            ValueFromPipelineByPropertyName = true
+        )]
+        [Parameter(
             ParameterSetName = PARAMETERSET_PROPERTIES_BASIC_ACQUIRE_TOKEN,
             ValueFromPipelineByPropertyName = true
         )]
@@ -268,6 +292,10 @@ namespace PsSqlClient
         )]
         [Parameter(
             ParameterSetName = PARAMETERSET_PROPERTIES_BASIC_TOKEN,
+            ValueFromPipelineByPropertyName = true
+        )]
+        [Parameter(
+            ParameterSetName = PARAMETERSET_PROPERTIES_BASIC_SECURE_TOKEN,
             ValueFromPipelineByPropertyName = true
         )]
         [Parameter(
@@ -296,6 +324,10 @@ namespace PsSqlClient
         )]
         [Parameter(
             ParameterSetName = PARAMETERSET_PROPERTIES_BASIC_TOKEN,
+            ValueFromPipelineByPropertyName = true
+        )]
+        [Parameter(
+            ParameterSetName = PARAMETERSET_PROPERTIES_BASIC_SECURE_TOKEN,
             ValueFromPipelineByPropertyName = true
         )]
         [Parameter(
@@ -348,6 +380,17 @@ namespace PsSqlClient
 
         [Parameter(
             Mandatory = true,
+            ParameterSetName = PARAMETERSET_CONNECTION_STRING_SECURE_TOKEN
+        )]
+        [Parameter(
+            Mandatory = true,
+            ParameterSetName = PARAMETERSET_PROPERTIES_BASIC_SECURE_TOKEN
+        )]
+        [ValidateNotNullOrEmpty()]
+        public SecureString SecureAccessToken { get; set; }
+
+        [Parameter(
+            Mandatory = true,
             ParameterSetName = PARAMETERSET_CONNECTION_STRING_ACQUIRE_TOKEN
         )]
         [Parameter(
@@ -365,23 +408,32 @@ namespace PsSqlClient
         #region Credential Parameter
 
         [Parameter(
-            ParameterSetName = PARAMETERSET_PROPERTIES_CREDENTIAL_OBJECT
+            ParameterSetName = PARAMETERSET_PROPERTIES_BASIC,
+            ValueFromPipelineByPropertyName = true
         )]
+        [Parameter(
+            ParameterSetName = PARAMETERSET_PROPERTIES_CREDENTIAL_OBJECT,
+            ValueFromPipelineByPropertyName = true
+        )]
+        [Alias("DatabaseCredential")]
         public PSCredential Credential
         {
             get
             {
-                if (UserId == null || Password.Length == 0)
+                if (UserId == null || Password == null || Password.Length == 0)
                     return null;
                 return new PSCredential(userName: UserId, password: Password);
             }
             set
             {
-                UserId = value.UserName;
-                Password = value.Password;
+                UserId = value?.UserName;
+                Password = value?.Password;
             }
         }
 
+        [Parameter(
+            ParameterSetName = PARAMETERSET_PROPERTIES_BASIC,
+            ValueFromPipelineByPropertyName = true)]
         [Parameter(
             ParameterSetName = PARAMETERSET_PROPERTIES_CREDENTIAL_PROPERTIES,
             Position = 1,
@@ -391,6 +443,9 @@ namespace PsSqlClient
         [ValidateNotNullOrEmpty()]
         public string UserId { get; set; }
 
+        [Parameter(
+            ParameterSetName = PARAMETERSET_PROPERTIES_BASIC,
+            ValueFromPipelineByPropertyName = true)]
         [Parameter(
             ParameterSetName = PARAMETERSET_PROPERTIES_CREDENTIAL_PROPERTIES,
             Position = 1,
@@ -408,9 +463,26 @@ namespace PsSqlClient
         protected override void BeginProcessing()
         {
             base.BeginProcessing();
-            WriteVerbose($"ParameterSet: {ParameterSetName}");
+            WriteVerbose($"Initial parameter set: {ParameterSetName}");
+            if (MyInvocation.BoundParameters.ContainsKey(nameof(AccessToken)))
+                WriteWarning("The -AccessToken parameter is deprecated. Use -SecureAccessToken instead.");
             LoadSqlClientDll();
-            InitAuthenticationClass();
+            if (SecureAccessToken != null)
+            {
+                AccessToken = new NetworkCredential(string.Empty, SecureAccessToken).Password;
+                if (string.IsNullOrWhiteSpace(AccessToken))
+                    throw new PSArgumentException("SecureAccessToken must not be empty or whitespace.");
+            }
+            if (AcquireToken.IsPresent)
+            {
+                WriteVerbose("Token will be acquired. Use token-based authentication.");
+                var tokenScope = $"{Resource.TrimEnd('/')}/.default";
+                AccessToken = new DefaultAzureCredential().GetToken(
+                    new TokenRequestContext(new[] { tokenScope }),
+                    _cancellationTokenSource.Token
+                ).Token;
+                WriteVerbose("Token acquired once; it will be reused for each pipeline record.");
+            }
         }
 
         protected override void StopProcessing()
@@ -452,21 +524,11 @@ namespace PsSqlClient
 
         private void InitAuthenticationClass()
         {
-            if (AcquireToken.IsPresent)
+            if (!string.IsNullOrWhiteSpace(AccessToken))
             {
-                WriteVerbose("Token will be acquired. Use token-based authentication.");
-                _authenticationClass = AuthenticationClass.TokenAuthentication;
-
-                var tokenScope = $"{Resource.TrimEnd('/')}/.default";
-                AccessToken = new DefaultAzureCredential().GetToken(
-                    new TokenRequestContext(new[] { tokenScope }),
-                    _cancellationTokenSource.Token
-                ).Token;
-                WriteDebug($"AccessToken:${AccessToken}");
-            }
-            else if (!string.IsNullOrWhiteSpace(AccessToken))
-            {
-                WriteVerbose("Token was provided. Use token-based authentication.");
+                WriteVerbose(AcquireToken.IsPresent
+                    ? "Use the acquired token for this record."
+                    : "Use the supplied access token for this record.");
                 _authenticationClass = AuthenticationClass.TokenAuthentication;
             }
             else if (Credential != null)
@@ -476,7 +538,7 @@ namespace PsSqlClient
             }
             else
             {
-                WriteVerbose("Any token or credential was provided. Use basic authentication.");
+                WriteVerbose("No token or credential was provided. Use basic authentication.");
                 _authenticationClass = AuthenticationClass.BasicAuthentication;
             }
 
@@ -486,21 +548,34 @@ namespace PsSqlClient
         protected override void ProcessRecord()
         {
             base.ProcessRecord();
-            ValidateAuthenticationParameter();
-
-            // apply parameters
-            if (Port != null)
-                DataSource += $",{Port.Value}";
-
-            if (ConnectTimeout < ConnectRetryCount * ConnectRetryInterval)
-            {
-                ConnectTimeout = ConnectRetryCount * ConnectRetryInterval;
-                WriteVerbose($"Change ConnectTimeout to {ConnectTimeout}, based on ConnectRetryCount and ConnectRetryInterval.");
-            }
-
-            // connect
+            var dataSource = DataSource;
+            var authentication = Authentication;
+            var connectTimeout = ConnectTimeout;
             try
             {
+                WriteVerbose($"Record {++_recordCount}: parameter set '{ParameterSetName}'; " +
+                    $"user ID present: {UserId != null}; password present: {Password != null}; " +
+                    $"access token present: {!string.IsNullOrWhiteSpace(AccessToken)}.");
+
+                if ((UserId == null) != (Password == null))
+                    throw new PSArgumentException("UserId and Password must be supplied together.");
+
+                InitAuthenticationClass();
+                ValidateAuthenticationParameter();
+
+                if (Port != null)
+                    DataSource += $",{Port.Value}";
+
+                if (ConnectTimeout < ConnectRetryCount * ConnectRetryInterval)
+                {
+                    ConnectTimeout = ConnectRetryCount * ConnectRetryInterval;
+                    WriteVerbose($"Change ConnectTimeout to {ConnectTimeout}, based on ConnectRetryCount and ConnectRetryInterval.");
+                }
+
+                WriteVerbose($"Connection settings: timeout {ConnectTimeout}s; retry count {ConnectRetryCount}; " +
+                    $"retry interval {ConnectRetryInterval}s; trust server certificate: {TrustServerCertificate.IsPresent}; " +
+                    $"integrated security: {IntegratedSecurity.IsPresent}.");
+
                 SqlConnection connection = CreateSqlConnection();
                 OpenConnection(connection);
                 SessionConnection = connection;
@@ -513,6 +588,12 @@ namespace PsSqlClient
             {
                 WriteVerbose($"Exception thrown {ex}.");
                 throw;
+            }
+            finally
+            {
+                DataSource = dataSource;
+                Authentication = authentication;
+                ConnectTimeout = connectTimeout;
             }
         }
         private SqlConnection CreateSqlConnection()

@@ -2,12 +2,47 @@
 
 Describe 'PsSqlClient' {
 
+    BeforeDiscovery {
+        $azAccountsAvailable = [bool] ( Get-Module -ListAvailable Az.Accounts )
+    }
+
     BeforeAll {
         $Script:ManifestPath = Get-Item $PSScriptRoot\..\publish\PsSqlClient\PsSqlClient.psd1
     }
 
     It 'Has valid manifest' {
         Test-ModuleManifest -Path $Script:ManifestPath
+    }
+
+    Context UnitTests -Tag UnitTest {
+
+        It 'warns about importing Az.Accounts after PsSqlClient' -Skip:(-not $azAccountsAvailable) {
+            # Arrange
+            $manifest = $Script:ManifestPath.FullName.Replace("'", "''")
+            $script = "Import-Module '$manifest' -ErrorAction Stop 3>&1 | ForEach-Object { `$_.ToString() }"
+            $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($script))
+
+            # Act
+            $output = @( & (Get-Process -Id $PID).Path -NoProfile -EncodedCommand $encoded )
+
+            # Assert
+            $LASTEXITCODE | Should -Be 0
+            $output -join "`n" | Should -Match 'import Az.Accounts before PsSqlClient in a new PowerShell session'
+        }
+
+        It 'does not warn about import order when Az.Accounts is loaded first' -Skip:(-not $azAccountsAvailable) {
+            # Arrange
+            $manifest = $Script:ManifestPath.FullName.Replace("'", "''")
+            $script = "Import-Module Az.Accounts -ErrorAction Stop; Import-Module '$manifest' -ErrorAction Stop 3>&1 | ForEach-Object { `$_.ToString() }"
+            $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($script))
+
+            # Act
+            $output = @( & (Get-Process -Id $PID).Path -NoProfile -EncodedCommand $encoded )
+
+            # Assert
+            $LASTEXITCODE | Should -Be 0
+            $output -join "`n" | Should -Not -Match 'Az.Accounts is not loaded'
+        }
     }
 
     Context 'Loaded Modules' {

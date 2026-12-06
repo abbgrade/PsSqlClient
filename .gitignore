@@ -3,4 +3,5 @@ obj
 publish
 coverage.xml
 testResults.xml
+.PsSqlTestServer.settings.json
 */*/.vs

@@ -1,45 +1,54 @@
 #Requires -Modules @{ ModuleName='Pester'; ModuleVersion='5.2.0' }
 
-Describe 'Get-Value' {
+Describe Get-Value {
 
     BeforeDiscovery {
-        Import-Module $PSScriptRoot/../publish/PsSqlClient/PsSqlClient.psd1 -Force -ErrorAction Stop
-        Import-Module PsSqlTestServer -ErrorAction Stop
+        # Load Az.Accounts first to avoid Azure assembly conflicts; it is optional for local backends.
+        if ( Get-Module -ListAvailable Az.Accounts ) {
+            Import-Module Az.Accounts -Global -ErrorAction Stop
+        }
+        Import-Module $PSScriptRoot/../publish/PsSqlClient/PsSqlClient.psd1 -Global -ErrorAction Stop
+        Import-Module PsSqlTestServer -Global -ErrorAction Stop
+
+        $TestSqlServerIsUnavailable = -Not ( Test-SqlTestBackend -ErrorAction Stop )
+
+        if ( $TestSqlServerIsUnavailable ) {
+            Write-Warning 'Skip SQL server integration tests.'
+        }
     }
 
-    Context 'TestInstance' {
+    Context IntegrationTests -Tag IntegrationTest -Skip:$TestSqlServerIsUnavailable {
 
         BeforeAll {
-            $Script:TestInstance = New-SqlTestInstance -ErrorAction Stop
+            $TestInstance = New-SqlTestInstance -ErrorAction Stop
+            $Database = $TestInstance | New-SqlTestDatabase -Connected -ErrorAction Stop
         }
 
         AfterAll {
-            $Script:TestInstance | Remove-SqlTestInstance
+            if ( $Database ) {
+                $Database | Remove-SqlTestDatabase -ErrorAction Continue
+            }
+            if ( $TestInstance ) {
+                $TestInstance | Remove-SqlTestInstance -ErrorAction Continue
+            }
         }
 
-        Context 'Connection' {
+        It 'gets an integer value' {
+            # Act
+            $result = Get-TSqlValue 'SELECT CONVERT(INT, 1)'
 
-            BeforeAll {
-                $Script:Connection = $Script:TestInstance | Connect-TSqlInstance
-            }
+            # Assert
+            $result | Should -Be '1'
+            $result | Should -BeOfType [int]
+        }
 
-            AfterAll {
-                if ( $Script:Connection ) {
-                    $Script:Connection | Disconnect-TSqlInstance -ErrorAction Continue
-                }
-            }
+        It 'gets a string value' {
+            # Act
+            $result = Get-TSqlValue 'SELECT ''test'''
 
-            It 'gets an integer value' {
-                $result = Get-TSqlValue 'SELECT CONVERT(INT, 1)'
-                $result | Should -Be '1'
-                $result | Should -BeOfType [int]
-            }
-
-            It 'trows a string value' {
-                $result = Get-TSqlValue 'SELECT ''test'''
-                $result | Should -Be 'test'
-                $result | Should -BeOfType [string]
-            }
+            # Assert
+            $result | Should -Be 'test'
+            $result | Should -BeOfType [string]
         }
     }
 }

@@ -3,55 +3,58 @@
 Describe Test-Connection {
 
     BeforeDiscovery {
-        Import-Module $PSScriptRoot/../publish/PsSqlClient/PsSqlClient.psd1 -Force -ErrorAction Stop
-        Import-Module PsSqlTestServer -ErrorAction Stop
+        # Load Az.Accounts first to avoid Azure assembly conflicts; it is optional for local backends.
+        if ( Get-Module -ListAvailable Az.Accounts ) {
+            Import-Module Az.Accounts -Global -ErrorAction Stop
+        }
+        Import-Module $PSScriptRoot/../publish/PsSqlClient/PsSqlClient.psd1 -Global -ErrorAction Stop
+        Import-Module PsSqlTestServer -Global -ErrorAction Stop
+
+        $TestSqlServerIsUnavailable = -Not ( Test-SqlTestBackend -ErrorAction Stop )
+
+        if ( $TestSqlServerIsUnavailable ) {
+            Write-Warning 'Skip SQL server integration tests.'
+        }
     }
 
-    Context TestInstance {
+    Context IntegrationTests -Tag IntegrationTest -Skip:$TestSqlServerIsUnavailable {
 
         BeforeAll {
             $TestInstance = New-SqlTestInstance -ErrorAction Stop
+            $Database = $TestInstance | New-SqlTestDatabase -Connected -ErrorAction Stop
         }
 
         AfterAll {
-            $TestInstance | Remove-SqlTestInstance
+            if ( $Database ) {
+                $Database | Remove-SqlTestDatabase -ErrorAction Continue
+            }
+            if ( $TestInstance ) {
+                $TestInstance | Remove-SqlTestInstance -ErrorAction Continue
+            }
         }
 
-        Context Connection {
+        It 'returns false for a closed connection' {
+            # Arrange
+            $closedConnection = [Microsoft.Data.SqlClient.SqlConnection]::new()
 
-            BeforeAll {
-                $Connection = $TestInstance | Connect-TSqlInstance
+            try {
+                # Act
+                $result = Test-TsqlConnection -Connection $closedConnection
+
+                # Assert
+                $result | Should -BeFalse
             }
-
-            AfterAll {
-                if ( $Connection ) {
-                    try {
-                        Disconnect-TSqlInstance -Connection $Connection -ErrorAction Continue
-                    } catch {}
-                }
+            finally {
+                $closedConnection.Dispose()
             }
+        }
 
-            It works {
-                Test-TsqlConnection -Connection $Connection -Verbose | Should -Be $true
-            }
+        It 'returns true for an open connection to an online database' {
+            # Act
+            $result = Test-TsqlConnection -Connection $Database.Connection
 
-            Context Database {
-                BeforeEach {
-                    $Database = New-SqlTestDatabase -Instance $TestInstance -InstanceConnection $Connection
-                    $DatabaseConnection = $Database | Connect-TSqlInstance
-                }
-
-                AfterEach {
-                    if ( $DatabaseConnection ) {
-                        Disconnect-TSqlInstance -Connection $DatabaseConnection -ErrorAction Continue
-                    }
-                }
-
-                It works {
-                    Test-TsqlConnection -Connection $DatabaseConnection -Verbose | Should -Be $true
-                }
-
-            }
+            # Assert
+            $result | Should -BeTrue
         }
     }
 }

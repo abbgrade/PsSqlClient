@@ -26,6 +26,17 @@ Invoke-Build Install
 
 See the [command reference](https://abbgrade.github.io/PsSqlClient/docs/) for command details and additional examples.
 
+### Azure authentication and module import order
+
+When using Az.Accounts in the same PowerShell session, import it before PsSqlClient to avoid Azure assembly conflicts:
+
+```powershell
+Import-Module Az.Accounts
+Import-Module PsSqlClient
+```
+
+If PsSqlClient was loaded first and Azure authentication fails, start a new PowerShell session and import the modules in this order. Az.Accounts is not required for every Azure authentication method. See [Connect-TSqlInstance](./docs/Connect-TSqlInstance.md) for authentication options.
+
 ### Copy from CSV to SQL database
 
 ```powershell
@@ -102,7 +113,19 @@ You can build the module using the VS Code build task or with the command `Invok
 
 ### Testing
 
-The tests are based on Pester. If it is not installed, install it with `Install-Module Pester -Force -SkipPublisherCheck`. Database tests use PsSqlTestServer, which can be installed with `Install-Module PsSqlTestServer -Scope CurrentUser`. Docker-based tests create a SQL Server container; install [Docker](https://www.docker.com/get-started) and PSDocker (`Install-Module PSDocker -Scope CurrentUser`) to run them. Other test groups may require LocalDB or Azure SQL credentials.
+The tests are based on Pester. If it is not installed, install it with `Install-Module Pester -Force -SkipPublisherCheck`. Database tests use PsSqlTestServer 1.11.0, which can be installed with `Install-Module PsSqlTestServer -RequiredVersion 1.11.0 -Scope CurrentUser -Force`. Docker-based tests create a SQL Server container; install [Docker](https://www.docker.com/get-started) and PSDocker (`Install-Module PSDocker -Scope CurrentUser`) to run them. Other test groups may require LocalDB or Azure SQL credentials.
+
+For Azure SQL tests, configure a subscription using `PSSQLTESTSERVER_AZURE_SUBSCRIPTION`, a settings file, or the current Azure context. For example, create the ignored test settings file with `New-SqlTestSettings -AzureSubscription <name-or-id> -Directory .\test` from the project root.
+
+The export, disconnect, value, command, procedure, and connection tests select LocalDB, then Docker, then Azure. To allow Azure fallback, set `AllowBillableResources` to the JSON boolean `true` in `.PsSqlTestServer.settings.json`, or set `PSSQLTESTSERVER_ALLOW_BILLABLE_RESOURCES=true`. A subscription alone does not grant consent. Azure also requires the Az modules, an authenticated context, the existing PsSqlTestServer resource group, and permissions and network access to create and connect to Azure SQL resources.
+
+Azure test resources may remain after a failure and continue to incur charges. Configure an Azure Cost Management budget with alerts before running these tests, and inspect and remove leftover resources afterward. Budget alerts do not automatically stop spending.
+
+Run Azure tests in a fresh PowerShell session with `Import-Module Az.Accounts` before importing PsSqlClient or invoking build and test tasks.
+
+The Azure `ActiveDirectoryIntegrated` test runs only on AD-domain-joined Windows machines. Domain membership alone does not guarantee success: the process also needs an identity configured for Entra integrated authentication and authorized for the test database. Entra-only and other non-domain-joined configurations are skipped.
+
+The interactive Azure authentication test runs by default. To exclude it for unattended runs, use `Invoke-Pester -Path .\test\Connect-Instance.Tests.ps1 -ExcludeTagFilter Interactive`.
 
 For local testing use the VSCode test tasks or execute the test scripts directly or with `Invoke-Pester`.
 The InvokeBuild test tasks are for CI and do not generate console output.

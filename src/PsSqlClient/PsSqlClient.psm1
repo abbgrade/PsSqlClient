@@ -1,4 +1,5 @@
 $LoadedAssemblies = [System.AppDomain]::CurrentDomain.GetAssemblies()
+$SqlClientPlatform = if ( $IsWindows ) { 'win' } else { 'unix' }
 
 if ( -not ( Get-Module Az.Accounts ) -and ( Get-Module -ListAvailable Az.Accounts ) ) {
     Write-Warning 'Az.Accounts is not loaded. If you use it in this session, import Az.Accounts before PsSqlClient in a new PowerShell session to avoid Azure assembly conflicts.'
@@ -9,7 +10,7 @@ if ( -not ( Get-Module Az.Accounts ) -and ( Get-Module -ListAvailable Az.Account
     "$PSScriptRoot/Azure.Identity.dll",
     "$PSScriptRoot/Microsoft.Identity.Client.dll",
     "$PSScriptRoot/Microsoft.SqlServer.Server.dll",
-    "$PSScriptRoot/runtimes/win/lib/net8.0/Microsoft.Data.SqlClient.dll"
+    "$PSScriptRoot/runtimes/$SqlClientPlatform/lib/net8.0/Microsoft.Data.SqlClient.dll"
     ) | ForEach-Object {
         [System.IO.FileInfo] $RequiredAssemblyPath = $_
         If ( -not $RequiredAssemblyPath.Exists ) {
@@ -25,14 +26,16 @@ if ( -not ( Get-Module Az.Accounts ) -and ( Get-Module -ListAvailable Az.Account
         else {
             try {
                 # Microsoft.Data.SqlClient.dll expects Data.SqlClient.SNI.dll in the same directory - copy Data.SqlClient.SNI.dll before adding SqlClient
-                if ( $RequiredAssemblyPath.Name -eq 'Microsoft.Data.SqlClient.dll' )
+                if ( $IsWindows -and $RequiredAssemblyPath.Name -eq 'Microsoft.Data.SqlClient.dll' )
                 {
-                    $Runtime = switch ($Env:PROCESSOR_ARCHITECTURE)
+                    $Architecture = [System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture
+                    $Runtime = switch ($Architecture)
                     {
-                        AMD64 { 'win-x64' }
+                        X64 { 'win-x64' }
                         X86 { 'win-x86' }
                         Arm { 'win-arm' }
-                        default { throw "Processor architecture $_ is not supported" }
+                        Arm64 { 'win-arm64' }
+                        default { throw "Processor architecture $Architecture is not supported" }
                     }
                     if ( $Runtime ) {
                         $NativeDllTargetDirectory = "$PSScriptRoot/runtimes/win/lib/net8.0"

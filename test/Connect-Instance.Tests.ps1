@@ -666,7 +666,7 @@ Describe Connect-Instance {
                     $connection.State | Should -Be Open
                 }
 
-                It 'connects using interactive authentication' -Tag Interactive {
+                It 'connects using interactive authentication' -Tag Interactive -Skip:(-not [Environment]::UserInteractive) {
                     # Act
                     $connection = Connect-TSqlInstance `
                         -DataSource $AzureSqlDatabase.DataSource `

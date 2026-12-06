@@ -16,6 +16,29 @@ Describe 'PsSqlClient' {
 
     Context UnitTests -Tag UnitTest {
 
+        It 'imports the platform-specific SQL Client assembly in a fresh session' {
+            # Arrange
+            $manifest = $Script:ManifestPath.FullName.Replace("'", "''")
+            $platform = if ( $IsWindows ) { 'win' } else { 'unix' }
+            $expectedAssembly = Join-Path $Script:ManifestPath.DirectoryName "runtimes/$platform/lib/net8.0/Microsoft.Data.SqlClient.dll"
+            $script = @"
+`$ErrorActionPreference = 'Stop'
+if ( -not `$IsWindows ) { `$env:PROCESSOR_ARCHITECTURE = '' }
+Import-Module '$manifest' -ErrorAction Stop
+`$connection = [Microsoft.Data.SqlClient.SqlConnection]::new()
+`$connection.Dispose()
+[Microsoft.Data.SqlClient.SqlConnection].Assembly.Location
+"@
+            $encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($script))
+
+            # Act
+            $output = @( & (Get-Process -Id $PID).Path -NoProfile -EncodedCommand $encoded )
+
+            # Assert
+            $LASTEXITCODE | Should -Be 0
+            $output | Should -Contain $expectedAssembly
+        }
+
         It 'warns about importing Az.Accounts after PsSqlClient' -Skip:(-not $azAccountsAvailable) {
             # Arrange
             $manifest = $Script:ManifestPath.FullName.Replace("'", "''")

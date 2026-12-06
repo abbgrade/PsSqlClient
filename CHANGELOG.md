@@ -26,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- PsSqlClient imports the correct SQL Client assembly on Linux and macOS and supports Windows ARM64.
 - `Connect-TSqlInstance` uses each pipeline object's credentials and reuses an acquired token across database connections.
 - Fixed pipeline binding for separate username and password properties and credential-containing connection strings.
 

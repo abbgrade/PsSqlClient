@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `Connect-TSqlInstance` accepts secure access tokens returned by Az.Accounts.
-- `InstallTestDependencies` installs Pester 5.2.0 or later.
+- `InstallTestDependencies` installs Pester 5.2.0 or later, PSDocker, and Az.Accounts.
 
 ### Changed
 

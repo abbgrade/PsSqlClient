@@ -68,7 +68,7 @@
             "type": "shell",
             "command": "Invoke-Pester",
             "options": {
-                "cwd": "test"
+                "cwd": "${workspaceFolder}/test"
             },
             "problemMatcher": "$msCompile",
             "presentation": {
@@ -83,7 +83,7 @@
             "type": "shell",
             "command": "Invoke-Pester -Configuration @{ Filter = @{ Tag = 'Docker' }} -Verbose",
             "options": {
-                "cwd": "test"
+                "cwd": "${workspaceFolder}/test"
             },
             "problemMatcher": "$msCompile",
             "presentation": {
@@ -98,7 +98,7 @@
             "type": "shell",
             "command": "Invoke-Pester -Configuration @{ Filter = @{ Tag = 'LocalDb' } } -Verbose",
             "options": {
-                "cwd": "test"
+                "cwd": "${workspaceFolder}/test"
             },
             "problemMatcher": "$msCompile",
             "presentation": {
@@ -113,7 +113,7 @@
             "type": "shell",
             "command": "Invoke-Pester -Configuration @{ Filter = @{ ExcludeTag = 'LocalDb', 'AzureSql' }}",
             "options": {
-                "cwd": "test"
+                "cwd": "${workspaceFolder}/test"
             },
             "problemMatcher": "$msCompile",
             "presentation": {
@@ -128,7 +128,7 @@
             "type": "shell",
             "command": "Invoke-Pester -Configuration @{ Filter = @{ ExcludeTag = 'AzureSql' }}",
             "options": {
-                "cwd": "test"
+                "cwd": "${workspaceFolder}/test"
             },
             "problemMatcher": "$msCompile",
             "presentation": {
@@ -143,7 +143,7 @@
             "type": "shell",
             "command": "Invoke-Pester -Configuration @{ Filter = @{ ExcludeTag = 'Docker', 'AzureSql' }}",
             "options": {
-                "cwd": "test"
+                "cwd": "${workspaceFolder}/test"
             },
             "problemMatcher": "$msCompile",
             "presentation": {
@@ -158,7 +158,7 @@
             "type": "shell",
             "command": "Invoke-Pester -Configuration @{ Filter = @{ Tag  = 'AzureSql' }}",
             "options": {
-                "cwd": "test"
+                "cwd": "${workspaceFolder}/test"
             },
             "problemMatcher": "$msCompile",
             "presentation": {
